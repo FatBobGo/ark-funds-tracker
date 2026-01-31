@@ -1,8 +1,8 @@
 import sqlite3
 import pandas as pd
 from datetime import datetime
-from src.ark_tracker.config import config
-from src.ark_tracker.logger import logger
+from ark_tracker.config import config
+from ark_tracker.logger import logger
 
 
 class Database:

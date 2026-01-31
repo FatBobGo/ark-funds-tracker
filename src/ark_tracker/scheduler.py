@@ -1,9 +1,9 @@
 import schedule
 import time
-from src.ark_tracker.fetcher import fetcher
-from src.ark_tracker.db import db
-from src.ark_tracker.config import config
-from src.ark_tracker.logger import logger
+from ark_tracker.fetcher import fetcher
+from ark_tracker.db import db
+from ark_tracker.config import config
+from ark_tracker.logger import logger
 
 
 def job():

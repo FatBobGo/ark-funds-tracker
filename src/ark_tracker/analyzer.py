@@ -1,5 +1,4 @@
 import pandas as pd
-from src.ark_tracker.logger import logger
 
 
 class Analyzer:

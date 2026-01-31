@@ -1,8 +1,8 @@
 import streamlit as st
 import pandas as pd
 import altair as alt
-from src.ark_tracker.db import db
-from src.ark_tracker.analyzer import analyzer
+from ark_tracker.db import db
+from ark_tracker.analyzer import analyzer
 
 st.set_page_config(page_title="ARK Funds Tracker", page_icon="📈", layout="wide")
 
@@ -32,7 +32,7 @@ else:
     with col1:
         st.dataframe(
             top_10[["company", "ticker", "weight", "shares", "market_value"]],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -54,7 +54,7 @@ else:
                 tooltip=["Category", "Weight"],
             )
         )
-        st.altair_chart(c, use_container_width=True)
+        st.altair_chart(c, width="stretch")
 
     # Change Tracking
     st.header("Changes Since Previous Snapshot")
@@ -75,7 +75,7 @@ else:
                 changes[
                     ["ticker", "company", "change_type", "shares_diff", "weight_diff"]
                 ],
-                use_container_width=True,
+                width="stretch",
             )
 
             # Highlight biggest movers

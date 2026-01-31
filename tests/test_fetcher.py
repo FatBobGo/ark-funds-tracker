@@ -1,7 +1,5 @@
-import pandas as pd
-import io
 from unittest.mock import patch, MagicMock
-from src.ark_tracker.fetcher import fetcher
+from ark_tracker.fetcher import fetcher
 
 
 def test_fetch_data_success():

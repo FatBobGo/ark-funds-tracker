@@ -1,8 +1,8 @@
 import pandas as pd
 import requests
 import io
-from src.ark_tracker.config import config
-from src.ark_tracker.logger import logger
+from ark_tracker.config import config
+from ark_tracker.logger import logger
 
 
 class Fetcher:
@@ -90,6 +90,17 @@ class Fetcher:
             logger.warning(
                 f"Missing expected columns: {missing}. Available: {df.columns.tolist()}"
             )
+
+        # Enforce numeric types
+        numeric_cols = ["shares", "market_value", "weight"]
+        for col in numeric_cols:
+            if col in df.columns:
+                # Remove commas, % and non-numeric chars (except dot/minus) if present
+                if df[col].dtype == "object":
+                    df[col] = (
+                        df[col].astype(str).str.replace(r"[^\d.-]", "", regex=True)
+                    )
+                df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
 
         return df
 
