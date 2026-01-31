@@ -7,7 +7,10 @@ Track and analyze the holdings of ARK Invest ETFs with automated data fetching, 
 | Fund | Name |
 |------|------|
 | ARKF | ARK Blockchain & Fintech Innovation ETF |
+| ARKG | ARK Genomic Revolution ETF |
+| ARKK | ARK Innovation ETF |
 | ARKQ | ARK Autonomous Technology & Robotics ETF |
+| ARKX | ARK Space Exploration & Innovation ETF |
 
 ## Features
 
