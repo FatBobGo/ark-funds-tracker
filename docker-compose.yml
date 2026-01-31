@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ark-tracker-scheduler
+    command: python -m ark_tracker.scheduler
+    volumes:
+      - ark-data:/app/data
+    environment:
+      - DB_NAME=/app/data/ark_funds.db
+    restart: unless-stopped
+    networks:
+      - ark-network
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ark-tracker-ui
+    command: streamlit run src/ark_tracker/app.py --server.port 8501 --server.headless true --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    volumes:
+      - ark-data:/app/data
+    environment:
+      - DB_NAME=/app/data/ark_funds.db
+    restart: unless-stopped
+    depends_on:
+      - scheduler
+    networks:
+      - ark-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8501/_stcore/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  ark-data:
+    driver: local
+
+networks:
+  ark-network:
+    driver: bridge
