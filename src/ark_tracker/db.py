@@ -124,5 +124,30 @@ class Database:
         finally:
             conn.close()
 
+    def get_ticker_history(self, ticker: str) -> pd.DataFrame:
+        """Returns historical data for a specific ticker across all snapshots."""
+        conn = self._get_connection()
+        try:
+            query = """
+                SELECT snapshot_time, shares, market_value, weight 
+                FROM holdings 
+                WHERE ticker = ? 
+                ORDER BY snapshot_time ASC
+            """
+            df = pd.read_sql_query(query, conn, params=(ticker,))
+            return df
+        finally:
+            conn.close()
+
+    def get_all_tickers(self) -> list:
+        """Returns a list of all unique tickers."""
+        conn = self._get_connection()
+        try:
+            query = "SELECT DISTINCT ticker FROM holdings ORDER BY ticker"
+            df = pd.read_sql_query(query, conn)
+            return df["ticker"].tolist()
+        finally:
+            conn.close()
+
 
 db = Database()

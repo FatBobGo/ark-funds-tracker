@@ -164,3 +164,89 @@ else:
                 "weight": st.column_config.NumberColumn("Weight (%)", format="%.2f%%"),
             },
         )
+
+    # Stock Tracker
+    st.header("Stock Tracker")
+
+    all_tickers = db.get_all_tickers()
+
+    if all_tickers:
+        selected_ticker = st.selectbox("Select a stock to track:", all_tickers)
+
+        if selected_ticker:
+            history_df = db.get_ticker_history(selected_ticker)
+
+            if not history_df.empty:
+                # Convert snapshot_time to datetime for proper charting
+                history_df["snapshot_time"] = pd.to_datetime(
+                    history_df["snapshot_time"]
+                )
+
+                st.subheader(f"History for {selected_ticker}")
+
+                # Create two columns for the charts
+                chart_col1, chart_col2 = st.columns(2)
+
+                with chart_col1:
+                    st.markdown("**Shares Over Time**")
+                    shares_chart = (
+                        alt.Chart(history_df)
+                        .mark_line(point=True, color="#1f77b4")
+                        .encode(
+                            x=alt.X("snapshot_time:T", title="Snapshot Time"),
+                            y=alt.Y("shares:Q", title="Shares"),
+                            tooltip=[
+                                alt.Tooltip("snapshot_time:T", title="Time"),
+                                alt.Tooltip("shares:Q", title="Shares", format=",.0f"),
+                            ],
+                        )
+                        .properties(height=300)
+                    )
+                    st.altair_chart(shares_chart, width="stretch")
+
+                with chart_col2:
+                    st.markdown("**Market Value Over Time**")
+                    value_chart = (
+                        alt.Chart(history_df)
+                        .mark_line(point=True, color="#2ca02c")
+                        .encode(
+                            x=alt.X("snapshot_time:T", title="Snapshot Time"),
+                            y=alt.Y("market_value:Q", title="Market Value ($)"),
+                            tooltip=[
+                                alt.Tooltip("snapshot_time:T", title="Time"),
+                                alt.Tooltip(
+                                    "market_value:Q", title="Value", format="$,.2f"
+                                ),
+                            ],
+                        )
+                        .properties(height=300)
+                    )
+                    st.altair_chart(value_chart, width="stretch")
+
+                # Show historical data table
+                with st.expander("View Historical Data"):
+                    display_history = history_df.copy()
+                    display_history["Shares"] = display_history["shares"].apply(
+                        format_number
+                    )
+                    display_history["Market Value"] = display_history[
+                        "market_value"
+                    ].apply(format_currency)
+
+                    st.dataframe(
+                        display_history[
+                            ["snapshot_time", "Shares", "Market Value", "weight"]
+                        ],
+                        column_config={
+                            "weight": st.column_config.NumberColumn(
+                                "Weight (%)", format="%.2f%%"
+                            ),
+                        },
+                        hide_index=True,
+                    )
+            else:
+                st.info(f"No historical data found for {selected_ticker}.")
+    else:
+        st.info(
+            "No stocks available to track yet. Please run the scheduler to fetch data."
+        )
