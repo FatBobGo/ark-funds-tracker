@@ -45,14 +45,17 @@ class Analyzer:
                 row["company"] if pd.notna(row["company"]) else "Unknown (Exited)"
             )  # If exited, might not be in new
 
+            # Use a small epsilon for float comparison to avoid false positives
+            epsilon = 1e-6
+
             change_type = "UNCHANGED"
             if shares_old == 0 and shares_new > 0:
                 change_type = "NEW BUY"
             elif shares_new == 0 and shares_old > 0:
                 change_type = "SOLD OUT"
-            elif diff_shares > 0:
+            elif diff_shares > epsilon:
                 change_type = "INCREASED"
-            elif diff_shares < 0:
+            elif diff_shares < -epsilon:
                 change_type = "DECREASED"
 
             if change_type != "UNCHANGED":

@@ -74,6 +74,10 @@ class Fetcher:
         # Rename columns
         df = df.rename(columns=column_map)
 
+        # Fill missing tickers with company name to ensure unique index
+        if "ticker" in df.columns and "company" in df.columns:
+            df["ticker"] = df["ticker"].fillna(df["company"]).fillna("Unknown")
+
         # Ensure we have the columns we expect
         expected_cols = [
             "date",
