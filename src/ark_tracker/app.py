@@ -3,6 +3,7 @@ import pandas as pd
 import altair as alt
 from ark_tracker.db import db
 from ark_tracker.analyzer import analyzer
+from ark_tracker.config import config
 
 
 def format_number(num):
@@ -29,23 +30,45 @@ def format_currency(num):
 
 st.set_page_config(page_title="ARK Funds Tracker", page_icon="📈", layout="wide")
 
-st.title("ARK Funds Tracker (ARKF)")
+st.title("ARK Funds Tracker")
 
-# Load data
-latest_df = db.get_latest_holdings()
-snapshots = db.get_all_snapshots_timestamps()
+# Sidebar for fund selection
+st.sidebar.header("Fund Selection")
+
+# Get available funds - prioritize configured funds
+available_funds = list(config.FUNDS.keys())
+
+# Create fund options with names
+fund_options = {
+    fund_id: f"{fund_id} - {config.FUNDS[fund_id]['name']}"
+    for fund_id in available_funds
+}
+
+selected_fund = st.sidebar.selectbox(
+    "Select Fund:",
+    options=available_funds,
+    format_func=lambda x: fund_options.get(x, x),
+)
+
+st.sidebar.markdown("---")
+st.sidebar.markdown("**Tracked Funds:**")
+for fund_id, fund_info in config.FUNDS.items():
+    st.sidebar.markdown(f"- **{fund_id}**: {fund_info['name']}")
+
+# Load data for selected fund
+latest_df = db.get_latest_holdings_by_fund(selected_fund)
+snapshots = db.get_snapshots_by_fund(selected_fund)
 
 if latest_df.empty:
-    st.warning("No data available yet. Please run the scheduler to fetch data.")
+    st.warning(
+        f"No data available for {selected_fund} yet. Please run the scheduler to fetch data."
+    )
 else:
     snapshot_time = latest_df["snapshot_time"].iloc[0]
-    st.markdown(f"**Latest Snapshot:** {snapshot_time}")
+    st.markdown(f"**Fund:** {selected_fund} | **Latest Snapshot:** {snapshot_time}")
 
     # Top 10 Holdings
     st.header("Top 10 Holdings")
-
-    # Ensure shares/market_value are numeric for sorting
-    # They should be from DB, but let's be safe
 
     top_10 = latest_df.sort_values(by="weight", ascending=False).head(10).copy()
 
@@ -90,18 +113,15 @@ else:
     st.header("Changes Since Previous Snapshot")
 
     if len(snapshots) > 1:
-        # Let user select reference snapshot
-        # snapshots[0] is latest
         prev_snapshot_time = st.selectbox(
             "Compare with:", snapshots[1:], format_func=lambda x: str(x)
         )
 
-        df_old = db.get_holdings_by_time(prev_snapshot_time)
+        df_old = db.get_holdings_by_time_and_fund(prev_snapshot_time, selected_fund)
 
         changes = analyzer.compare_snapshots(latest_df, df_old)
 
         if not changes.empty:
-            # Format diffs
             changes["Shares Diff"] = changes["shares_diff"].apply(
                 lambda x: f"{x:+.0f}" if abs(x) < 1000 else format_number(x)
             )
@@ -168,23 +188,21 @@ else:
     # Stock Tracker
     st.header("Stock Tracker")
 
-    all_tickers = db.get_all_tickers()
+    fund_tickers = db.get_tickers_by_fund(selected_fund)
 
-    if all_tickers:
-        selected_ticker = st.selectbox("Select a stock to track:", all_tickers)
+    if fund_tickers:
+        selected_ticker = st.selectbox("Select a stock to track:", fund_tickers)
 
         if selected_ticker:
-            history_df = db.get_ticker_history(selected_ticker)
+            history_df = db.get_ticker_history_by_fund(selected_ticker, selected_fund)
 
             if not history_df.empty:
-                # Convert snapshot_time to datetime for proper charting
                 history_df["snapshot_time"] = pd.to_datetime(
                     history_df["snapshot_time"]
                 )
 
                 st.subheader(f"History for {selected_ticker}")
 
-                # Create two columns for the charts
                 chart_col1, chart_col2 = st.columns(2)
 
                 with chart_col1:
@@ -223,7 +241,6 @@ else:
                     )
                     st.altair_chart(value_chart, width="stretch")
 
-                # Show historical data table
                 with st.expander("View Historical Data"):
                     display_history = history_df.copy()
                     display_history["Shares"] = display_history["shares"].apply(

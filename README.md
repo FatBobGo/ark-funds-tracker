@@ -1,14 +1,22 @@
-# ARK Funds Tracker (ARKF)
+# ARK Funds Tracker
 
-Track and analyze the holdings of the ARK Blockchain & Fintech Innovation ETF (ARKF) with automated data fetching, historical storage, and interactive visualizations.
+Track and analyze the holdings of ARK Invest ETFs with automated data fetching, historical storage, and interactive visualizations.
+
+## Supported Funds
+
+| Fund | Name |
+|------|------|
+| ARKF | ARK Blockchain & Fintech Innovation ETF |
+| ARKQ | ARK Autonomous Technology & Robotics ETF |
 
 ## Features
 
+- **Multi-Fund Support**: Track multiple ARK ETFs from a single dashboard.
 - **Automated Data Fetching**: Downloads holdings every 30 minutes from ARK Invest.
 - **Data Persistence**: Stores snapshots in SQLite with historical tracking.
 - **Change Analysis**: Compares snapshots to identify position changes (shares bought/sold).
 - **Stock Tracker**: Track individual stocks over time with line charts.
-- **Interactive UI**: Streamlit dashboard with Top 10 holdings, pie charts, and change tracking.
+- **Interactive UI**: Streamlit dashboard with fund selector, Top 10 holdings, pie charts, and change tracking.
 - **Human-Readable Numbers**: Large numbers displayed as `1.2M`, `$500K`, etc.
 
 ---

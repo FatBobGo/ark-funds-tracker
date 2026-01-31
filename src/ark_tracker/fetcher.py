@@ -6,14 +6,30 @@ from ark_tracker.logger import logger
 
 
 class Fetcher:
-    def __init__(self, url: str = config.ARKF_CSV_URL):
-        self.url = url
+    def __init__(self, fund_id: str = None, url: str = None):
+        """
+        Initialize fetcher for a specific fund.
+
+        Args:
+            fund_id: Fund identifier (e.g., 'ARKF', 'ARKQ')
+            url: Direct URL override (optional)
+        """
+        if url:
+            self.url = url
+            self.fund_id = fund_id or "CUSTOM"
+        elif fund_id and fund_id in config.FUNDS:
+            self.url = config.FUNDS[fund_id]["url"]
+            self.fund_id = fund_id
+        else:
+            # Default to ARKF for backwards compatibility
+            self.url = config.FUNDS["ARKF"]["url"]
+            self.fund_id = "ARKF"
 
     def fetch_data(self) -> pd.DataFrame:
         """
         Downloads data from the configured URL and returns a cleaned DataFrame.
         """
-        logger.info(f"Fetching data from {self.url}...")
+        logger.info(f"Fetching {self.fund_id} data from {self.url}...")
         try:
             # Add headers to mimic a browser to avoid 403s potentially
             headers = {
@@ -23,25 +39,23 @@ class Fetcher:
             response.raise_for_status()
 
             # Read CSV from content
-            # ARK CSVs typically have a disclaimer at the bottom and standard headers
             content = response.content.decode("utf-8")
 
             # Use pandas read_csv
-            # We assume standard ARK format
             df = pd.read_csv(io.StringIO(content))
 
             # Clean up the dataframe
             df = self._clean_data(df)
 
             if df.empty:
-                logger.warning("Fetched data is empty.")
+                logger.warning(f"Fetched {self.fund_id} data is empty.")
             else:
-                logger.info(f"Successfully fetched {len(df)} rows.")
+                logger.info(f"Successfully fetched {len(df)} rows for {self.fund_id}.")
 
             return df
 
         except Exception as e:
-            logger.error(f"Error fetching data: {e}")
+            logger.error(f"Error fetching {self.fund_id} data: {e}")
             raise
 
     def _clean_data(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -50,13 +64,10 @@ class Fetcher:
         - Standardizes column names
         - Removes empty rows or disclaimer rows
         """
-        # Drop rows where 'fund' (usually first column) is NaN, which handles empty lines/disclaimers usually
+        # Drop rows where 'fund' (usually first column) is NaN
         df = df.dropna(subset=[df.columns[0]])
 
         # Normalize column names
-        # Default ARK cols: date,fund,company,ticker,cusip,shares,market value($),weight(%)
-        # Map to snake_case
-
         column_map = {
             "date": "date",
             "fund": "fund",
@@ -90,7 +101,6 @@ class Fetcher:
         ]
         missing = [c for c in expected_cols if c not in df.columns]
         if missing:
-            # Try to be flexible if some columns are named differently
             logger.warning(
                 f"Missing expected columns: {missing}. Available: {df.columns.tolist()}"
             )
@@ -99,7 +109,6 @@ class Fetcher:
         numeric_cols = ["shares", "market_value", "weight"]
         for col in numeric_cols:
             if col in df.columns:
-                # Remove commas, % and non-numeric chars (except dot/minus) if present
                 if df[col].dtype == "object":
                     df[col] = (
                         df[col].astype(str).str.replace(r"[^\d.-]", "", regex=True)
@@ -109,4 +118,23 @@ class Fetcher:
         return df
 
 
+def fetch_all_funds() -> dict:
+    """
+    Fetches data for all configured funds.
+
+    Returns:
+        Dictionary mapping fund_id -> DataFrame
+    """
+    results = {}
+    for fund_id in config.FUNDS:
+        try:
+            fetcher = Fetcher(fund_id=fund_id)
+            results[fund_id] = fetcher.fetch_data()
+        except Exception as e:
+            logger.error(f"Failed to fetch {fund_id}: {e}")
+            results[fund_id] = pd.DataFrame()
+    return results
+
+
+# Legacy singleton for backwards compatibility
 fetcher = Fetcher()

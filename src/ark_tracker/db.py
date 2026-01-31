@@ -149,5 +149,79 @@ class Database:
         finally:
             conn.close()
 
+    def get_all_funds(self) -> list:
+        """Returns a list of all unique fund identifiers."""
+        conn = self._get_connection()
+        try:
+            query = "SELECT DISTINCT fund FROM holdings ORDER BY fund"
+            df = pd.read_sql_query(query, conn)
+            return df["fund"].tolist()
+        finally:
+            conn.close()
+
+    def get_latest_holdings_by_fund(self, fund: str) -> pd.DataFrame:
+        """Retrieves the most recent holdings snapshot for a specific fund."""
+        conn = self._get_connection()
+        try:
+            # Find the latest snapshot time for this fund
+            query = "SELECT MAX(snapshot_time) FROM holdings WHERE fund = ?"
+            latest_time = pd.read_sql_query(query, conn, params=(fund,)).iloc[0, 0]
+
+            if latest_time is None:
+                return pd.DataFrame()
+
+            query = "SELECT * FROM holdings WHERE snapshot_time = ? AND fund = ?"
+            df = pd.read_sql_query(query, conn, params=(latest_time, fund))
+            return df
+        finally:
+            conn.close()
+
+    def get_holdings_by_time_and_fund(self, timestamp, fund: str) -> pd.DataFrame:
+        """Retrieves holdings for a specific timestamp and fund."""
+        conn = self._get_connection()
+        try:
+            query = "SELECT * FROM holdings WHERE snapshot_time = ? AND fund = ?"
+            df = pd.read_sql_query(query, conn, params=(timestamp, fund))
+            return df
+        finally:
+            conn.close()
+
+    def get_snapshots_by_fund(self, fund: str) -> list:
+        """Returns a list of all unique snapshot timestamps for a specific fund."""
+        conn = self._get_connection()
+        try:
+            query = "SELECT DISTINCT snapshot_time FROM holdings WHERE fund = ? ORDER BY snapshot_time DESC"
+            df = pd.read_sql_query(query, conn, params=(fund,))
+            return df["snapshot_time"].tolist()
+        finally:
+            conn.close()
+
+    def get_tickers_by_fund(self, fund: str) -> list:
+        """Returns a list of all unique tickers for a specific fund."""
+        conn = self._get_connection()
+        try:
+            query = (
+                "SELECT DISTINCT ticker FROM holdings WHERE fund = ? ORDER BY ticker"
+            )
+            df = pd.read_sql_query(query, conn, params=(fund,))
+            return df["ticker"].tolist()
+        finally:
+            conn.close()
+
+    def get_ticker_history_by_fund(self, ticker: str, fund: str) -> pd.DataFrame:
+        """Returns historical data for a specific ticker in a specific fund."""
+        conn = self._get_connection()
+        try:
+            query = """
+                SELECT snapshot_time, shares, market_value, weight 
+                FROM holdings 
+                WHERE ticker = ? AND fund = ?
+                ORDER BY snapshot_time ASC
+            """
+            df = pd.read_sql_query(query, conn, params=(ticker, fund))
+            return df
+        finally:
+            conn.close()
+
 
 db = Database()
